@@ -70,6 +70,11 @@ NO_VALUE = api.NO_VALUE
 
 _LOG = log.getLogger(__name__)
 
+_TLS_VERSION_MAP = {
+    '1.2': ssl.TLSVersion.TLSv1_2,
+    '1.3': ssl.TLSVersion.TLSv1_3,
+}
+
 
 class _DebugProxy(proxy.ProxyBackend):
     """Extra Logging ProxyBackend."""
@@ -314,6 +319,15 @@ def _build_cache_config(conf: cfg.ConfigOpts) -> dict[str, Any]:
             if conf.cache.tls_allowed_ciphers is not None:
                 tls_context.set_ciphers(conf.cache.tls_allowed_ciphers)
 
+            if conf.cache.tls_minimum_version is not None:
+                tls_context.minimum_version = _TLS_VERSION_MAP[
+                    conf.cache.tls_minimum_version
+                ]
+            if conf.cache.tls_maximum_version is not None:
+                tls_context.maximum_version = _TLS_VERSION_MAP[
+                    conf.cache.tls_maximum_version
+                ]
+
             conf_dict[f'{prefix}.arguments.tls_context'] = tls_context
         elif conf.cache.backend in (
             'dogpile.cache.redis',
@@ -321,7 +335,7 @@ def _build_cache_config(conf: cfg.ConfigOpts) -> dict[str, Any]:
             'dogpile.cache.valkey',
             'dogpile.cache.valkey_sentinel',
         ):
-            conn_kwargs = {'ssl': True}
+            conn_kwargs: dict[str, Any] = {'ssl': True}
             if conf.cache.tls_cafile is not None:
                 conn_kwargs['ssl_ca_certs'] = conf.cache.tls_cafile
             if conf.cache.tls_certfile is not None:
@@ -335,6 +349,11 @@ def _build_cache_config(conf: cfg.ConfigOpts) -> dict[str, Any]:
                 conn_kwargs.update(
                     {'ssl_ciphers': conf.cache.tls_allowed_ciphers}
                 )
+            if conf.cache.tls_minimum_version is not None:
+                ssl_min_version = _TLS_VERSION_MAP[
+                    conf.cache.tls_minimum_version
+                ]
+                conn_kwargs.update({'ssl_min_version': ssl_min_version})
 
             if conf.cache.backend in (
                 'dogpile.cache.redis_sentinel',

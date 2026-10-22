@@ -328,6 +328,38 @@ OPTS = [
             )
         ),
     ),
+    cfg.StrOpt(
+        'tls_minimum_version',
+        choices=('1.2', '1.3'),
+        help=(
+            'The lowest supported TLS version. '
+            + _supported_backends_msg(
+                [
+                    'dogpile.cache.bmemcache',
+                    'dogpile.cache.pymemcache',
+                    'oslo_cache.memcache_pool',
+                    'dogpile.cache.redis',
+                    'dogpile.cache.redis_sentinel',
+                    'dogpile.cache.valkey',
+                    'dogpile.cache.valkey_sentinel',
+                ]
+            )
+        ),
+    ),
+    cfg.StrOpt(
+        'tls_maximum_version',
+        choices=('1.2', '1.3'),
+        help=(
+            'The highest supported TLS version. '
+            + _supported_backends_msg(
+                [
+                    'dogpile.cache.bmemcache',
+                    'dogpile.cache.pymemcache',
+                    'oslo_cache.memcache_pool',
+                ]
+            )
+        ),
+    ),
     cfg.FloatOpt(
         'socket_timeout',
         default=1.0,
