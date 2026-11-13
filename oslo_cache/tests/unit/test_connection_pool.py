@@ -10,6 +10,7 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from datetime import datetime
 import queue
 import threading
 import time
@@ -177,3 +178,79 @@ class TestBMemcacheClient(test_cache.BaseTestCase):
         self.assertEqual('123456', client.password)
         # Make sure our __new__ override still results in the right type
         self.assertIsInstance(client, _bmemcache_pool._BMemcacheClient)
+
+
+class TestBMemcacheClientPool(test_cache.BaseTestCase):
+    def _make_pool(self, arguments=None):
+        return _bmemcache_pool.BMemcacheClientPool(
+            ["example.com:11211", "example.org:11211"],
+            arguments if arguments is not None else {},
+            maxsize=10,
+            unused_timeout=10,
+        )
+
+    def test_socket_timeout_is_propagated(self):
+        """socket_timeout must reach the bmemcached client.
+
+        Otherwise bmemcached falls back to its own default and the
+        configured [cache] memcache_socket_timeout is silently ignored.
+        """
+        pool = self._make_pool({'socket_timeout': 0.5})
+        self.assertEqual(0.5, pool._arguments['socket_timeout'])
+        conn = pool._create_connection()
+        self.assertEqual(0.5, conn.socket_timeout)
+        for server in conn.servers:
+            self.assertEqual(0.5, server.socket_timeout)
+
+    def test_socket_timeout_defaults(self):
+        pool = self._make_pool()
+        self.assertEqual(3.0, pool._arguments['socket_timeout'])
+
+    def test_dead_retry_is_applied_to_servers(self):
+        """dead_retry must become the per-server bmemcached retry delay.
+
+        Otherwise bmemcached keeps retrying a dead server every 5 seconds
+        and the configured [cache] memcache_dead_retry is silently ignored.
+        """
+        pool = self._make_pool({'dead_retry': 30})
+        self.assertEqual(30, pool._dead_retry)
+        conn = pool._create_connection()
+        for server in conn.servers:
+            self.assertEqual(30, server.retry_delay)
+
+    def test_dead_retry_defaults(self):
+        pool = self._make_pool()
+        self.assertEqual(5 * 60, pool._dead_retry)
+
+    def test_put_learns_dead_host_from_connection(self):
+        """A host a connection found dead is recorded in the pool."""
+        pool = self._make_pool({'dead_retry': 30})
+        deaduntil = time.time() + 30
+        conn = pool._get()
+        servers = list(conn.servers)
+        # Simulate bmemcached deferring reconnection to the first host.
+        servers[0].reconnects_deferred_until = datetime.fromtimestamp(
+            deaduntil
+        )
+
+        pool._put(conn)
+
+        self.assertAlmostEqual(deaduntil, pool._hosts_deaduntil[0], delta=1)
+        self.assertEqual(0, pool._hosts_deaduntil[1])
+
+    def test_get_propagates_dead_host_to_connection(self):
+        """A connection handed out inherits the pool's dead-host state."""
+        pool = self._make_pool({'dead_retry': 30})
+        deaduntil = time.time() + 30
+        pool._hosts_deaduntil = [deaduntil, 0]
+
+        conn = pool._get()
+
+        servers = list(conn.servers)
+        self.assertIsNotNone(servers[0].reconnects_deferred_until)
+        self.assertAlmostEqual(
+            deaduntil,
+            servers[0].reconnects_deferred_until.timestamp(),
+            delta=1,
+        )
+        self.assertIsNone(servers[1].reconnects_deferred_until)
