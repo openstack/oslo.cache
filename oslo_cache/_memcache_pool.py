@@ -274,7 +274,7 @@ class MemcacheClientPool(ConnectionPool[_MemcacheClient]):
         # NOTE(morganfainberg): The host objects expect an int for the
         # deaduntil value. Initialize this at 0 for each host with 0 indicating
         # the host is not dead.
-        self._hosts_deaduntil = [0] * len(urls)
+        self._hosts_deaduntil: list[float] = [0] * len(urls)
 
     def _create_connection(self) -> _MemcacheClient:
         return _MemcacheClient(self.urls, **self._arguments)
@@ -282,15 +282,40 @@ class MemcacheClientPool(ConnectionPool[_MemcacheClient]):
     def _destroy_connection(self, conn: _MemcacheClient) -> None:
         conn.disconnect_all()
 
+    # NOTE: the following three hooks abstract away how an individual client's
+    # host object records the "dead until" state. python-memcached tracks it on
+    # the host via a ``deaduntil`` epoch timestamp and a ``mark_dead`` method;
+    # other clients (e.g. python-binary-memcached) use a different mechanism,
+    # so they override these hooks. See ``_get``/``_put`` for how they are used
+    # to propagate dead-server knowledge across pooled connections.
+    @staticmethod
+    def _get_host_deaduntil(host: Any) -> float:
+        """Return the epoch time until which ``host`` is considered dead."""
+        return float(host.deaduntil)
+
+    @staticmethod
+    def _set_host_deaduntil(host: Any, deaduntil: float) -> None:
+        """Record that ``host`` is dead until the given epoch time.
+
+        A ``deaduntil`` of 0 (or any value in the past) means the host is
+        considered alive.
+        """
+        host.deaduntil = deaduntil
+
+    @staticmethod
+    def _mark_host_dead(host: Any) -> None:
+        """Proactively mark ``host`` dead on a freshly handed-out client."""
+        host.mark_dead('propagating death mark from the pool')
+
     def _get(self) -> _MemcacheClient:
         conn = super()._get()
         try:
             # Propagate host state known to us to this client's list
             now = time.time()
             for deaduntil, host in zip(self._hosts_deaduntil, conn.servers):
-                if deaduntil > now and host.deaduntil <= now:
-                    host.mark_dead('propagating death mark from the pool')
-                host.deaduntil = deaduntil
+                if deaduntil > now and self._get_host_deaduntil(host) <= now:
+                    self._mark_host_dead(host)
+                self._set_host_deaduntil(host, deaduntil)
         except Exception:
             # We need to be sure that connection doesn't leak from the pool.
             # This code runs before we enter context manager's try-finally
@@ -308,12 +333,13 @@ class MemcacheClientPool(ConnectionPool[_MemcacheClient]):
                 deaduntil = self._hosts_deaduntil[i]
                 # Do nothing if we already know this host is dead
                 if deaduntil <= now:
-                    if host.deaduntil > now:
-                        self._hosts_deaduntil[i] = host.deaduntil
+                    host_deaduntil = self._get_host_deaduntil(host)
+                    if host_deaduntil > now:
+                        self._hosts_deaduntil[i] = host_deaduntil
                         self._debug_logger(
                             'Marked host %s dead until %s',
                             self.urls[i],
-                            host.deaduntil,
+                            host_deaduntil,
                         )
                     else:
                         self._hosts_deaduntil[i] = 0

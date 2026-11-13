@@ -1,0 +1,21 @@
+---
+fixes:
+  - |
+    Fixed poor failover behaviour of the ``oslo_cache.memcache_pool`` backend
+    when TLS (or SASL) is enabled. In that configuration the backend uses the
+    ``python-binary-memcached`` (bmemcached) client, which previously did not
+    behave like the other memcache_pool drivers when a server became
+    unreachable:
+
+    * ``[cache] memcache_socket_timeout`` was ignored, so bmemcached fell back
+      to its own 3 second default and every operation to a blocked/unreachable
+      server stalled for far longer than configured.
+    * ``[cache] memcache_dead_retry`` was ignored, so bmemcached kept retrying a
+      dead server every 5 seconds instead of honouring the configured interval.
+    * A dead server discovered by one pooled connection was not propagated to
+      the other connections in the pool, so each connection had to rediscover
+      the failure independently.
+
+    Both timeouts are now passed through to the client and dead-server state is
+    now shared across the pool, bringing the bmemcached path in line with the
+    ``python-memcached`` and ``pymemcache`` backends.
