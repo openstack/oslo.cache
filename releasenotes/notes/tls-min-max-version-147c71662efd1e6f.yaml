@@ -1,0 +1,23 @@
+---
+features:
+  - |
+    The new ``[cache] tls_maximum_version`` option, which controls the highest
+    TLS version accepted by clients, have been added. This option is currently
+    supported by the following backends.
+
+    - ``dogpile.cache.bmemcache``
+    - ``dogpile.cache.pymemcache``
+    - ``oslo_cache.memcache_pool``
+
+  - |
+    The new ``[cache] tls_minimum_version`` option, which controls the lowest
+    TLS version accepted by clients, have been added. This option is currently
+    supported by the following backends.
+
+    - ``dogpile.cache.bmemcache``
+    - ``dogpile.cache.pymemcache``
+    - ``oslo_cache.memcache_pool``
+    - ``dogpile.cache.redis``
+    - ``dogpile.cache.redis_sentinel``
+    - ``dogpile.cache.valkey``
+    - ``dogpile.cache.valkey_sentinel``

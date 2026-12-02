@@ -300,6 +300,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         with mock.patch.object(ssl, 'create_default_context'):
@@ -320,6 +321,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         config_dict = cache._build_cache_config(self.config_fixture.conf)
@@ -440,6 +442,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         config_dict = cache._build_cache_config(self.config_fixture.conf)
@@ -460,6 +463,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.connection_kwargs'],
         )
@@ -477,6 +481,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         config_dict = cache._build_cache_config(self.config_fixture.conf)
@@ -490,6 +495,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.connection_kwargs'],
         )
@@ -501,6 +507,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.sentinel_kwargs'],
         )
@@ -517,6 +524,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         config_dict = cache._build_cache_config(self.config_fixture.conf)
@@ -537,6 +545,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.connection_kwargs'],
         )
@@ -554,6 +563,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
         )
 
         config_dict = cache._build_cache_config(self.config_fixture.conf)
@@ -567,6 +577,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.connection_kwargs'],
         )
@@ -578,6 +589,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'ssl_keyfile': 'path_to_key_file',
                 'ssl_certfile': 'path_to_cert_file',
                 'ssl_ciphers': 'allowed_ciphers',
+                'ssl_min_version': ssl.TLSVersion.TLSv1_2,
             },
             config_dict['test_prefix.arguments.sentinel_kwargs'],
         )
@@ -612,6 +624,8 @@ class CacheRegionTest(test_cache.BaseTestCase):
             tls_keyfile='path_to_key_file',
             tls_certfile='path_to_cert_file',
             tls_allowed_ciphers='allowed_ciphers',
+            tls_minimum_version='1.2',
+            tls_maximum_version='1.3',
         )
 
         fake_context = mock.Mock()
@@ -630,6 +644,12 @@ class CacheRegionTest(test_cache.BaseTestCase):
                 'path_to_key_file',
             )
             fake_context.set_ciphers.assert_called_with('allowed_ciphers')
+            self.assertEqual(
+                ssl.TLSVersion.TLSv1_2, fake_context.minimum_version
+            )
+            self.assertEqual(
+                ssl.TLSVersion.TLSv1_3, fake_context.maximum_version
+            )
 
             self.assertEqual(
                 fake_context,
