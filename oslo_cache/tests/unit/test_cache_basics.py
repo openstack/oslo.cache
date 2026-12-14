@@ -19,6 +19,7 @@ import time
 from unittest import mock
 
 from dogpile.cache import proxy
+from dogpile.cache import util
 from oslo_config import cfg
 from oslo_utils import uuidutils
 from pymemcache import KeepaliveOpts
@@ -62,7 +63,7 @@ class CacheRegionTest(test_cache.BaseTestCase):
         cache.configure_cache_region(self.config_fixture.conf, self.region)
         self.region.wrap(TestProxy)
         self.region_kwargs = cache.create_region(
-            function=cache.kwarg_function_key_generator
+            function=util.kwarg_function_key_generator
         )
         cache.configure_cache_region(
             self.config_fixture.conf, self.region_kwargs

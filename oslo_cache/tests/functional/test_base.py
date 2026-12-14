@@ -12,6 +12,7 @@
 # License for the specific language governing permissions and limitations
 # under the License.
 
+from dogpile.cache import util
 from oslo_config import fixture
 from oslo_utils import uuidutils
 from oslotest import base
@@ -30,7 +31,7 @@ class BaseTestCaseCacheBackend(base.BaseTestCase):
 
         self.region = cache.create_region()
         self.region_kwargs = cache.create_region(
-            function=cache.kwarg_function_key_generator
+            function=util.kwarg_function_key_generator
         )
 
         cache.configure_cache_region(self.conf, self.region)
