@@ -475,28 +475,6 @@ def configure(conf: cfg.ConfigOpts) -> None:
     conf.register_opts(OPTS, 'cache')
 
 
-def set_defaults(
-    conf: cfg.ConfigOpts, memcache_pool_flush_on_reconnect: bool = False
-) -> None:
-    """Set defaults for configuration variables.
-
-    Overrides default options values.
-
-    :param conf: Configuration object, managed by the caller.
-    :type conf: oslo.config.cfg.ConfigOpts
-
-    :param memcache_pool_flush_on_reconnect: The default state for the
-        ``flush_on_reconnect`` flag. By default deactivated
-    :type memcache_pool_flush_on_reconnect: bool
-    """
-    conf.register_opt(OPTS, group='cache')
-
-    cfg.set_defaults(
-        OPTS,
-        memcache_pool_flush_on_reconnect=memcache_pool_flush_on_reconnect,
-    )
-
-
 def list_opts() -> list[tuple[str, Sequence[cfg.Opt]]]:
     """Return a list of oslo_config options.
 
