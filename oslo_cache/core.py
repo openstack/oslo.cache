@@ -171,8 +171,6 @@ def _build_cache_config(conf: cfg.ConfigOpts) -> dict[str, Any]:
             argvalue = argvalue.split(',')
         conf_dict[arg_key] = argvalue
 
-        _LOG.debug('Oslo Cache Config: %s', conf_dict)
-
     if conf.cache.backend in (
         'dogpile.cache.redis',
         'dogpile.cache.redis_sentinel',
